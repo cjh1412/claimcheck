@@ -1,0 +1,82 @@
+# Worked example. Deliberately not clean: the analysis was re-run, and the
+# manuscript was only partly updated. Two of the failure modes this tool is
+# meant to catch are planted here.
+
+manuscript:
+  files:
+    - manuscript/final_*.md
+  strip:
+    - '<!--.*?-->'
+
+data:
+  namespace: code/providers.py::namespace
+
+defaults:
+  tol: 0.05
+
+scopes:
+  significant:
+    what: transects whose trend is significant at the 5% level
+    text: "significant at the"
+
+
+claims:
+
+- id: sample_size
+  section: Results
+  what: transects analysed
+  expect: "16"
+  tol: 0
+  recompute: len(rates)
+  text: "16 beach transects"
+
+- id: mean_rate
+  section: Results
+  what: mean shoreline change rate
+  expect: "-1.24"
+  unit: m/yr
+  tol: 0.005
+  recompute: rates.rate.mean()
+  text: "−1.24 m/yr"          # the prose writes it as m yr-1, so this will be
+                              # reported as not found: text needs the variant
+                              # the manuscript actually uses
+
+- id: eroding_share
+  section: Results
+  what: "share eroding, significant at {alpha}"
+  scope: significant
+  params: {alpha: 0.05}
+  expect: "37.5"
+  unit: "%"
+  tol: 0.05
+  recompute: (rates.p_value < {alpha}).mean() * 100
+  text: "37.5%"
+  superseded: ["35.8%"]       # left in the abstract by an earlier run
+
+- id: rate_extremes
+  section: Results
+  columns: [end, agg, val, txt]
+  rows:
+    - [minimum, min, "-8.40", "−8.40"]
+    - [maximum, max, "2.10",  "2.10"]
+  each:
+    - what: "rate {end}"
+      expect: "{val}"
+      unit: m/yr
+      tol: 0.005
+      recompute: rates.rate.{agg}()
+      text: "{txt}"           # per-row, not a template over expect: the two
+                              # rows need genuinely different strings
+
+- id: wording_change_not_erosion
+  kind: wording
+  section: 全文
+  what: use "shoreline change rate"; the series includes advance
+  text: "shoreline change rate"
+  superseded: ["erosion rate"]
+
+- id: enough_transects
+  kind: assertion
+  section: Methods
+  what: at least ten transects survive the observation-count filter
+  recompute: len(rates) >= 10

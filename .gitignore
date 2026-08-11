@@ -1,0 +1,9 @@
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# 真实论文的登记表和 providers 指向本地数据，不进仓库。
+# example/ 是全假数据，可以公开。
+cvi/
+*.tsv
